@@ -214,3 +214,22 @@ Mapeamento dos dados pessoais armazenados no banco conforme os princípios de mi
 * **Por quê:** As chaves estrangeiras com `ON DELETE RESTRICT` protegem o histórico financeiro e contratual (inscrições e, futuramente, pagamentos), que precisa ser preservado. A anonimização remove a capacidade de identificar o titular, atendendo à LGPD sem quebrar a integridade referencial. A coluna `anonimizado_em` registra quando o pedido foi atendido, servindo de evidência de conformidade.
 * **Alternativa descartada:** Exclusão física em cascata (`ON DELETE CASCADE`), que apagaria o histórico financeiro da academia.
 * **Status:** estrutura do banco ✅ implementada; rotina de anonimização 🔜 Fase 2/6.
+
+### 9. Dados iniciais separados por ambiente (seeders)
+* **Decisão:** A carga inicial do banco é dividida em três seeders, cada um com uma finalidade e um ambiente:
+
+  | Seeder | Conteúdo | Ambiente | Comportamento ao rodar de novo |
+  |---|---|---|---|
+  | `PlanoSeeder` | Planos de referência (Mensal, Trimestral, Semestral, Anual) | Local e produção | `firstOrCreate` pelo `nome`: cria apenas os que faltam e não sobrescreve preços editados pelo painel |
+  | `AdminSeeder` | Primeiro administrador do sistema | Local e produção | Não faz nada se o e-mail já existe (comparação por `lower(email)`); nunca redefine a senha |
+  | `DemoSeeder` | Funcionários, alunos e matrículas fictícios gerados por factories | Somente local | Acrescenta novos dados a cada execução (resetar com `migrate:fresh --seed`) |
+
+* **Segurança do administrador inicial:**
+  * nome, e-mail, senha, CPF e data de nascimento vêm de variáveis `ADMIN_*` no `.env`, lidas por `config/fitness.php` (nunca por `env()` direto no código, que retorna `null` com `config:cache` em produção);
+  * o seeder falha com mensagem clara se faltar qualquer variável, se a senha tiver menos de 12 caracteres ou se o CPF não tiver 11 dígitos; nunca existe senha padrão;
+  * `role` e dados civis são gravados com `forceFill`, deixando explícito que só código confiável define o papel de administrador;
+  * a validação prévia do CPF evita que a mensagem `DETAIL` do Postgres exiba a linha completa (incluindo o hash da senha) no terminal.
+* **Dados de demonstração cobrindo o modelo:** o `DemoSeeder` cria de propósito um funcionário que também é aluno com a mesma conta (Decisão 6), um titular anonimizado que mantém o histórico de inscrições (Decisão 8), alunos com matrículas vencidas e canceladas, e reaproveita os planos reais (`recycle`) em vez de criar planos aleatórios.
+* **Dupla trava contra dados falsos em produção:** o `DatabaseSeeder` só chama o `DemoSeeder` quando `app()->environment('local')`, e o próprio `DemoSeeder` repete a checagem, para o caso de ser executado diretamente com `--class`.
+* **Alternativa descartada:** Um único seeder com dados fixos e um usuário `admin@example.com` / `password`, prática comum em tutoriais que deixa uma credencial conhecida em produção.
+* **Status:** ✅ Implementado.

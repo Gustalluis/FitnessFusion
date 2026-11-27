@@ -66,3 +66,4 @@ Este documento lista os requisitos funcionais e não funcionais planejados para 
 * **Dados Civis Obrigatórios:** Toda pessoa ativa no sistema deve ter CPF e data de nascimento válidos, garantido diretamente pelo banco de dados.
 * **Direito de Exclusão (LGPD, Art. 18):** Pedidos de eliminação de dados pessoais são atendidos por anonimização e desativação da conta, com registro da data de atendimento, preservando o histórico financeiro exigido pela operação.
 * **Exposição Mínima de Dados Pessoais:** Dados civis (CPF, data de nascimento, telefone) ficam ocultos por padrão em qualquer serialização e só são expostos explicitamente onde houver necessidade e autorização.
+* **Implantação sem Credenciais Padrão:** O primeiro acesso administrativo é configurado por variáveis de ambiente na instalação; o sistema nunca é distribuído com usuário ou senha pré-definidos, e dados fictícios nunca são gerados em produção.
